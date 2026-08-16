@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>Poker Manager</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🃏</text></svg>">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        
+        <!-- ================= LOBBY SCREEN ================= -->
+        <section id="lobby-screen" class="screen active">
+            <header class="lobby-header">
+                <h1>🃏 Poker Manager</h1>
+                <p>Gestisci le fiches delle tue partite dal vivo</p>
+            </header>
+            
+            <div class="lobby-cards-container">
+                <!-- Crea Stanza -->
+                <div class="lobby-card" id="create-room-card">
+                    <h2>Crea Stanza</h2>
+                    <form id="create-room-form">
+                        <div class="form-group">
+                            <label for="create-player-name">Nome giocatore</label>
+                            <input type="text" id="create-player-name" required placeholder="Il tuo nome">
+                        </div>
+                        <div class="form-group">
+                            <label for="initial-chips">Fiches iniziali</label>
+                            <input type="number" id="initial-chips" value="1000" min="1" required>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col">
+                                <label for="small-blind">Small Blind</label>
+                                <input type="number" id="small-blind" value="10" min="1" required>
+                            </div>
+                            <div class="col">
+                                <label for="big-blind">Big Blind</label>
+                                <input type="number" id="big-blind" value="20" min="2" required>
+                            </div>
+                        </div>
+                        <button type="submit" id="btn-create-room" class="btn btn-primary btn-block">Crea Stanza</button>
+                    </form>
+                </div>
+                
+                <!-- Unisciti alla Stanza -->
+                <div class="lobby-card" id="join-room-card">
+                    <h2>Unisciti</h2>
+                    <form id="join-room-form">
+                        <div class="form-group">
+                            <label for="room-code">Codice stanza</label>
+                            <input type="text" id="room-code" required placeholder="Es. ABCD12" style="text-transform: uppercase;">
+                        </div>
+                        <div class="form-group">
+                            <label for="join-player-name">Nome giocatore</label>
+                            <input type="text" id="join-player-name" required placeholder="Il tuo nome">
+                        </div>
+                        <button type="submit" id="btn-join-room" class="btn btn-secondary btn-block">Unisciti</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+        
+        <!-- ================= WAITING ROOM SCREEN ================= -->
+        <section id="waiting-screen" class="screen hidden">
+            <header class="waiting-header">
+                <h2>Stanza di Attesa</h2>
+                <div class="room-code-display">
+                    Codice: <strong id="display-room-code">----</strong>
+                    <button id="btn-copy-code" class="btn-icon" title="Copia codice">📋</button>
+                </div>
+            </header>
+            
+            <div class="waiting-info">
+                <div class="settings-display">
+                    <p>Fiches iniziali: <span id="display-initial-chips">1000</span></p>
+                    <p>Blinds: <span id="display-blinds">10/20</span></p>
+                </div>
+                
+                <div class="players-list-container">
+                    <h3>Giocatori Connessi (<span id="connected-players-count">0</span>)</h3>
+                    <ul id="waiting-players-list">
+                        <!-- Giocatori inseriti via JS -->
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="waiting-actions">
+                <button id="btn-start-game" class="btn btn-primary hidden">Inizia Partita</button>
+                <button id="btn-leave-waiting" class="btn btn-danger">Esci</button>
+            </div>
+        </section>
+        
+        <!-- ================= GAME TABLE SCREEN ================= -->
+        <section id="game-screen" class="screen hidden">
+            <header class="game-header">
+                <div class="game-info-left">
+                    <span class="room-badge">Stanza: <span id="game-room-code"></span></span>
+                    <span class="hand-badge">Mano: <span id="game-hand-number">1</span></span>
+                </div>
+                <div class="game-phase-indicator" id="game-phase">Pre-Flop</div>
+                <div class="game-info-right">
+                    <button id="btn-settings" class="btn-icon hidden" title="Impostazioni Stanza">⚙️</button>
+                    <button id="btn-admin" class="btn-icon hidden" title="Pannello Admin">🛠️</button>
+                </div>
+            </header>
+            
+            <div class="table-area">
+                <div class="poker-table">
+                    <!-- Pot centrale -->
+                    <div class="pot-container">
+                        <div class="pot-title">PIATTO</div>
+                        <div class="pot-amount" id="main-pot">0</div>
+                    </div>
+                    
+                    <!-- Giocatori disposti in cerchio tramite JS e CSS -->
+                    <div id="players-container" class="players-circle">
+                        <!-- Player cards inserite via JS, esempio strutturale:
+                        <div class="player-card active" data-player-id="123">
+                            <div class="player-badges">
+                                <span class="dealer-badge">D</span>
+                                <span class="sb-badge">SB</span>
+                            </div>
+                            <div class="player-name">Mario</div>
+                            <div class="player-chips">990</div>
+                            <div class="player-bet">10</div>
+                        </div>
+                        -->
+                    </div>
+                    
+                    <!-- Pannello di Showdown (Visibile solo al creatore a fine mano) -->
+                    <div id="showdown-panel" class="showdown-overlay hidden">
+                        <h3>Assegna il Piatto</h3>
+                        <p>Seleziona il vincitore (o i vincitori per split pot)</p>
+                        <div id="showdown-players" class="showdown-players-list">
+                            <!-- Checkbox giocatori via JS -->
+                        </div>
+                        <button id="btn-assign-pot" class="btn btn-primary">Assegna Piatto</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pannello Azioni (Visibile solo quando è il tuo turno) -->
+            <div id="action-panel" class="action-panel hidden">
+                <div class="action-buttons-top">
+                    <button id="btn-fold" class="btn btn-danger btn-action">Fold</button>
+                    <button id="btn-check-call" class="btn btn-success btn-action">Check/Call</button>
+                    <button id="btn-all-in" class="btn btn-warning btn-action">All-In</button>
+                </div>
+                <div class="raise-section">
+                    <div class="raise-controls">
+                        <input type="range" id="raise-slider" min="0" max="1000" step="1">
+                        <input type="number" id="raise-input" min="0" max="1000">
+                    </div>
+                    <button id="btn-raise" class="btn btn-primary btn-raise-action">Raise</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= MODALS ================= -->
+        
+        <!-- Modal Impostazioni -->
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-content">
+                <header class="modal-header">
+                    <h2>Impostazioni Stanza</h2>
+                    <button class="btn-close-modal">✖</button>
+                </header>
+                <div class="modal-body">
+                    <form id="settings-form">
+                        <div class="form-group">
+                            <label for="edit-small-blind">Small Blind</label>
+                            <input type="number" id="edit-small-blind" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-big-blind">Big Blind</label>
+                            <input type="number" id="edit-big-blind" min="2" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Salva Impostazioni</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Admin: Aggiungi Fiches -->
+        <div id="admin-modal" class="modal hidden">
+            <div class="modal-content">
+                <header class="modal-header">
+                    <h2>Pannello Admin</h2>
+                    <button class="btn-close-modal">✖</button>
+                </header>
+                <div class="modal-body">
+                    <h3>Aggiungi Fiches</h3>
+                    <form id="add-chips-form">
+                        <div class="form-group">
+                            <label for="select-player">Seleziona Giocatore</label>
+                            <select id="select-player" required>
+                                <!-- Opzioni via JS -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-chips-amount">Quantità</label>
+                            <input type="number" id="add-chips-amount" min="1" required>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-block">Aggiungi</button>
+                    </form>
+                    
+                    <hr class="modal-divider">
+                    
+                    <h3>Gestione Giocatori</h3>
+                    <div id="admin-players-list">
+                        <!-- Lista giocatori con bottone Kick via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Conferma Kick -->
+        <div id="confirm-modal" class="modal hidden">
+            <div class="modal-content modal-small">
+                <header class="modal-header">
+                    <h2>Conferma</h2>
+                </header>
+                <div class="modal-body">
+                    <p id="confirm-message">Sei sicuro?</p>
+                    <div class="modal-actions">
+                        <button id="btn-confirm-cancel" class="btn btn-secondary">Annulla</button>
+                        <button id="btn-confirm-ok" class="btn btn-danger">Conferma</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
